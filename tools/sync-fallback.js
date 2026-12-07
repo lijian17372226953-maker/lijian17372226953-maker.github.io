@@ -87,6 +87,14 @@ function renderStats() {
   ).join("");
 }
 
+function renderChain() {
+  return DATA.chain.map((c, i) =>
+    '<div class="chain-step"><span class="chain-no">' + esc(c.no) + "</span>" +
+    "<div><b>" + esc(c.label) + "</b><em>" + esc(c.en) + "</em></div></div>" +
+    (i < DATA.chain.length - 1 ? '<span class="chain-arrow" aria-hidden="true">→</span>' : "")
+  ).join("");
+}
+
 function renderDirections() {
   return DATA.directions.map((d) =>
     '<article class="direction"><div class="dir-no">' + esc(d.no) + "</div>" +
@@ -229,6 +237,7 @@ html = replaceStat(html, "pubTotal", String(stats.total));
 html = replaceStat(html, "firstTotal", String(stats.first));
 html = replaceStat(html, "pubNote",
   stats.total + " 篇论文 · " + stats.first + " 篇第一作者 · " + stats.corr + " 篇通讯作者");
+html = replaceInner(html, "researchChain", renderChain());
 html = replaceInner(html, "directions", renderDirections());
 html = replaceInner(html, "moreGrid", renderMore());
 html = replaceInner(html, "pubFilter", renderFilter());

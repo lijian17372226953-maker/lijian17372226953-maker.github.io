@@ -142,6 +142,15 @@
     unfold: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 38c0-17 8-25 17-25s17 8 17 25"/><path d="M12 38c0-13 6-19 12-19s12 6 12 19" opacity=".72"/><path d="M17 38c0-8 3.5-12 7-12s7 4 7 12" opacity=".5"/><path d="M24 40V15" stroke-dasharray="3 3"/></svg>'
   };
 
+  var chainWrap = $("#researchChain");
+  if (chainWrap && DATA.chain) {
+    chainWrap.innerHTML = DATA.chain.map(function (c, i) {
+      return '<div class="chain-step"><span class="chain-no">' + esc(c.no) + '</span>' +
+        '<div><b>' + esc(c.label) + '</b><em>' + esc(c.en) + '</em></div></div>' +
+        (i < DATA.chain.length - 1 ? '<span class="chain-arrow" aria-hidden="true">→</span>' : "");
+    }).join("");
+  }
+
   var dirWrap = $("#directions");
   if (dirWrap) {
     dirWrap.innerHTML = DATA.directions.map(function (d) {

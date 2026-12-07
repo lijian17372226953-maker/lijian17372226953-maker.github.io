@@ -94,6 +94,12 @@ window.LJ = {
       ]
     }
   ],
+  "chain": [
+    { "no": "01", "label": "相位滤波", "en": "Filtering" },
+    { "no": "02", "label": "同质像元", "en": "Homogeneous Pixels" },
+    { "no": "03", "label": "形变反演", "en": "Deformation" },
+    { "no": "04", "label": "相位解缠", "en": "Unwrapping" }
+  ],
   "featured": [
     {
       "id": "omc",
