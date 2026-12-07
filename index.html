@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0c0e0d" />
+  <title>李坚 · InSAR 相位滤波与矿区形变监测</title>
+  <meta name="description" content="李坚，中国矿业大学环境与测绘学院测绘科学与技术博士研究生，师从范洪冬教授。研究兴趣：InSAR 干涉相位滤波、DS-InSAR 同质像元与相位连接、矿区大梯度形变监测。" />
+  <meta name="keywords" content="李坚, InSAR, 相位滤波, 相位连接, 同质像元, 矿区形变, 中国矿业大学, 范洪冬" />
+  <meta name="author" content="李坚" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/phase.css" />
+</head>
+<body>
+  <div class="bg-stage" aria-hidden="true">
+    <canvas id="phaseField" class="phase-field"></canvas>
+    <div class="bg-grid"><i></i></div>
+    <div class="bg-noise"></div>
+    <div class="bg-vignette"></div>
+  </div>
+  <div class="scroll-progress" aria-hidden="true"><span id="progressBar"></span></div>
+
+  <header class="nav" id="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="返回首屏">
+        <span class="brand-seal">LJ</span>
+        <span class="brand-name">李坚<em>LI JIAN</em></span>
+      </a>
+      <nav class="nav-links" id="navLinks" aria-label="主导航">
+        <a href="#about" data-nav="about"><span>01</span>履历</a>
+        <a href="#research" data-nav="research"><span>02</span>方向</a>
+        <a href="#works" data-nav="works"><span>03</span>成果</a>
+        <a href="#lab" data-nav="lab"><span>04</span>实验台</a>
+        <a href="#publications" data-nav="publications"><span>05</span>论文</a>
+        <a href="#code" data-nav="code"><span>06</span>代码</a>
+        <a href="#contact" data-nav="contact"><span>07</span>联系</a>
+      </nav>
+      <button class="menu-btn" id="menuBtn" aria-label="打开菜单" aria-expanded="false" aria-controls="navLinks">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ================= Hero ================= -->
+    <section class="hero" id="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="kicker"><span class="kicker-line"></span>InSAR · 相位滤波 · 矿区形变</p>
+          <h1 class="hero-name">
+            <span class="cn">李坚</span>
+            <span class="en">LI JIAN</span>
+          </h1>
+          <p class="hero-role">
+            中国矿业大学 · 环境与测绘学院<br />
+            测绘科学与技术 · 博士研究生
+          </p>
+          <p class="hero-tagline">在低相干处，<br />让干涉条纹重新连续。</p>
+          <div class="hero-actions">
+            <a class="btn btn-solid" href="#works">
+              查看代表成果
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a class="btn btn-line" href="#code">
+              <svg class="gh" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.49-.28-5.1-1.24-5.1-5.53 0-1.22.43-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.12 5.52.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8z"/></svg>
+              代码资源
+            </a>
+          </div>
+        </div>
+
+        <div class="hero-plate">
+          <div class="plate-head">
+            <span>OBSERVATION 00</span>
+            <span>WRAPPED PHASE</span>
+          </div>
+          <div class="plate-canvas">
+            <img src="assets/figures/hero-phase.jpg" alt="" aria-hidden="true" />
+            <canvas id="heroCanvas" aria-label="模拟干涉相位场示意图"></canvas>
+            <span class="plate-corner tl"></span>
+            <span class="plate-corner tr"></span>
+            <span class="plate-corner bl"></span>
+            <span class="plate-corner br"></span>
+          </div>
+          <div class="plate-foot">
+            <span>模拟开采沉陷相位场</span>
+            <span>−π / +π</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stats" id="heroStats"><div class="stat"><b data-count="16">16</b><span>论文落定</span></div><div class="stat"><b data-count="8">8</b><span>第一作者</span></div><div class="stat"><b data-count="12">12</b><span>发表期刊</span></div><div class="stat"><b data-count="3">3</b><span>开源仓库</span></div></div>
+
+      <a class="scroll-cue" href="#about" aria-label="向下浏览">
+        <span class="cue-line"></span>
+        <span class="cue-text">SCROLL</span>
+      </a>
+    </section>
+
+    <!-- ================= About ================= -->
+    <section class="section" id="about">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <span class="sec-no">01</span>
+          <div class="sec-title">
+            <p class="sec-kicker">PROFILE / 履历</p>
+            <h2>个人与教育经历</h2>
+          </div>
+          <p class="sec-note">一条从开采沉陷参数反演出发，逐渐收束到干涉相位质量的路径。</p>
+        </header>
+
+        <div class="about-grid">
+          <div class="about-bio reveal">
+            <p class="lead">
+              李坚，中国矿业大学环境与测绘学院测绘科学与技术博士研究生，师从范洪冬教授。本科、硕士与博士阶段均就读于中国矿业大学，2026 年起继续攻读博士学位。
+            </p>
+            <p>
+              研究围绕 InSAR 相位质量控制与矿区形变监测展开。在相位滤波方向，关注低相干、密集条纹与复杂地形条件下的条纹拓扑保持和自适应滤波；在 DS-InSAR 方向，研究同质像元选取与相位连接；在应用层面，面向矿区大梯度形变与三维位移场反演。
+            </p>
+            <p>
+              目前论文落定 <span data-stat="pubTotal">16</span> 篇，其中第一作者 <span data-stat="firstTotal">8</span> 篇；相位滤波相关算法已在 GitHub 开源。现阶段的研究重心，是把滤波与相位连接得到的连续相位，继续推向相位解缠。
+            </p>
+
+            <div class="honor-band">
+              <p class="honor-label">RECENT / 近期</p>
+              <ul>
+                <li><span>2025—2026</span>博士研究生国家奖学金</li>
+                <li><span>2026</span>“未来科学家”省级项目（相位解缠方向）获批立项</li>
+              </ul>
+            </div>
+          </div>
+
+          <aside class="about-side reveal">
+            <dl class="facts">
+              <div><dt>姓名</dt><dd>李坚 / LI JIAN</dd></div>
+              <div><dt>单位</dt><dd>中国矿业大学 环境与测绘学院</dd></div>
+              <div><dt>导师</dt><dd><a href="https://cesi.cumt.edu.cn/info/1114/8968.htm" target="_blank" rel="noopener">范洪冬 教授<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></dd></div>
+              <div><dt>邮箱</dt><dd><a href="mailto:ts24160020a31ld@cumt.edu.cn">ts24160020a31ld@cumt.edu.cn</a></dd></div>
+              <div><dt>方向</dt><dd>InSAR 相位滤波 · DS-InSAR · 矿区形变</dd></div>
+            </dl>
+
+            <ol class="timeline" aria-label="教育经历">
+              <li>
+                <span class="tl-year">2026—</span>
+                <div class="tl-body">
+                  <h3>博士 · 测绘科学与技术</h3>
+                  <p>中国矿业大学 · 环境与测绘学院</p>
+                  <span class="tl-note">师从范洪冬教授，聚焦相位解缠与 InSAR 相位质量控制</span>
+                </div>
+              </li>
+              <li>
+                <span class="tl-year">2024—2025</span>
+                <div class="tl-body">
+                  <h3>硕士 · 测绘科学与技术</h3>
+                  <p>中国矿业大学</p>
+                </div>
+              </li>
+              <li>
+                <span class="tl-year">2020—2024</span>
+                <div class="tl-body">
+                  <h3>本科 · 测绘工程</h3>
+                  <p>中国矿业大学</p>
+                </div>
+              </li>
+            </ol>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Research ================= -->
+    <section class="section section-tint" id="research">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <span class="sec-no">02</span>
+          <div class="sec-title">
+            <p class="sec-kicker">RESEARCH / 方向</p>
+            <h2>四条相互咬合的研究线索</h2>
+          </div>
+          <p class="sec-note">滤波守住相位质量，相位连接决定测点密度，形变反演给出最终答案。</p>
+        </header>
+
+        <div class="research-chain reveal" aria-label="研究链路">
+          <div class="chain-step"><span class="chain-no">01</span><div><b>相位滤波</b><em>Filtering</em></div></div>
+          <span class="chain-arrow" aria-hidden="true">→</span>
+          <div class="chain-step"><span class="chain-no">02</span><div><b>同质像元</b><em>Homogeneous Pixels</em></div></div>
+          <span class="chain-arrow" aria-hidden="true">→</span>
+          <div class="chain-step"><span class="chain-no">03</span><div><b>形变反演</b><em>Deformation</em></div></div>
+          <span class="chain-arrow" aria-hidden="true">→</span>
+          <div class="chain-step"><span class="chain-no">04</span><div><b>相位解缠</b><em>Unwrapping</em></div></div>
+        </div>
+
+        <div class="directions" id="directions"><article class="direction"><div class="dir-no">01</div><div class="dir-body"><h3>干涉相位滤波</h3><span class="dir-en">Interferometric Phase Filtering</span><p>面向低相干、密集条纹与复杂地形，研究多尺度 STFT、残差感知融合、圆方差迭代与 Goldstein 改进等方法。目标不只是把噪声压下去，更要在强噪声中守住条纹拓扑与相位细节。</p><div class="tags"><span>多尺度 STFT</span><span>残差点驱动</span><span>圆方差迭代</span><span>复数域融合</span></div></div><div class="dir-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20.5"/><path d="M7 27.5c5.6-11 11.3-11 17 0s11.4 11 17 0"/><path d="M7 19.5c5.6-11 11.3-11 17 0s11.4 11 17 0" opacity=".55"/></svg></div></article><article class="direction"><div class="dir-no">02</div><div class="dir-body"><h3>DS-InSAR 同质像元与相位连接</h3><span class="dir-en">Homogeneous Pixels &amp; Phase Linking</span><p>从统计同质像元选取到相干矩阵估计，研究迭代置信区间检验、区域生长、分位数稳健统计与极化信息融合，为分布式散射体的相位恢复提供更可靠的输入。</p><div class="tags"><span>同质像元</span><span>置信区间</span><span>区域生长</span><span>相干矩阵</span></div></div><div class="dir-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6.5" y="6.5" width="35" height="35"/><path d="M18.2 6.5v35M29.8 6.5v35M6.5 18.2h35M6.5 29.8h35" opacity=".55"/><circle cx="24" cy="24" r="3.2" fill="currentColor" stroke="none"/></svg></div></article><article class="direction"><div class="dir-no">03</div><div class="dir-body"><h3>矿区大梯度形变监测</h3><span class="dir-en">Large-Gradient Mining Deformation</span><p>针对开采沉陷引起的大梯度、不连续形变，结合 SBAS 基线策略、Farnebäck 光流与 LT-1 升降轨观测，开展二维与三维形变场反演、精度验证和效率优化。</p><div class="tags"><span>SBAS-FOM</span><span>稠密光流</span><span>LT-1 三维形变</span><span>开采沉陷</span></div></div><div class="dir-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="24" rx="20" ry="14.5"/><ellipse cx="24" cy="24" rx="14" ry="9.5" opacity=".72"/><ellipse cx="24" cy="24" rx="8" ry="5" opacity=".5"/><circle cx="24" cy="24" r="1.8" fill="currentColor" stroke="none"/></svg></div></article><article class="direction"><div class="dir-no">04</div><div class="dir-body"><h3>相位解缠与跨传感器拓展</h3><span class="dir-en">Phase Unwrapping &amp; Beyond</span><p>以滤波和相位连接得到的连续相位为基础，继续推进相位解缠研究；同时把稠密光流方法迁移到热红外煤田火区监测等跨传感器场景，检验方法的可迁移性。</p><div class="tags"><span>相位解缠</span><span>未来科学家</span><span>热红外</span><span>煤火监测</span></div></div><div class="dir-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 38c0-17 8-25 17-25s17 8 17 25"/><path d="M12 38c0-13 6-19 12-19s12 6 12 19" opacity=".72"/><path d="M17 38c0-8 3.5-12 7-12s7 4 7 12" opacity=".5"/><path d="M24 40V15" stroke-dasharray="3 3"/></svg></div></article></div>
+      </div>
+    </section>
+
+    <!-- ================= Works ================= -->
+    <section class="section section-dark" id="works">
+      <div class="wrap">
+        <header class="sec-head sec-head-invert reveal">
+          <span class="sec-no">03</span>
+          <div class="sec-title">
+            <p class="sec-kicker">SELECTED WORK / 成果</p>
+            <h2>代表性研究</h2>
+          </div>
+          <p class="sec-note">2025 — 2026</p>
+        </header>
+
+        <div class="carousel reveal" id="carousel" aria-roledescription="carousel" aria-label="代表性成果轮播">
+          <div class="carousel-stage">
+            <figure class="slide-figure">
+              <img id="workImg" src="assets/figures/omc-flow.jpg" alt="OMC-STFT 方法流程图" />
+              <button class="zoom-btn" id="workZoom" aria-label="查看大图" title="查看大图">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg>
+              </button>
+              <figcaption id="workCap">图 01　OMC-STFT 处理链：多带宽候选、重叠相加重构与逐像素优选（论文原图）</figcaption>
+            </figure>
+            <div class="slide-copy" id="slideCopy">
+              <div class="slide-meta">
+                <span class="slide-tag" id="workTag">IEEE TGRS · 2026</span>
+                <span class="slide-count" id="workCount">01 / 05</span>
+              </div>
+              <h3 id="workName">OMC-STFT</h3>
+              <p class="slide-title" id="workTitle">An Adaptive Phase Filtering Method for InSAR Based on Optimal Magnitude Combination</p>
+              <p class="slide-summary" id="workSummary">完全工作在复域的相位滤波方法：并行构造多组带宽不同的 STFT 候选，经重叠相加重建后，以局部相干能量最大为准则逐像素择优，免去经验性选窗。</p>
+              <ul class="slide-points" id="workPoints"><li>多带宽候选池 + 带宽相关重叠相加，逐像素选择最优滤波输出</li><li>仿真数据 RMSE 最高降低 98.69%</li><li>真实干涉图消除 98% 以上的相位残差点</li></ul>
+              <div class="slide-links">
+                <a id="workDoi" class="pill" href="https://doi.org/10.1109/TGRS.2026.3706355" target="_blank" rel="noopener">DOI</a>
+                <a id="workCode" class="pill pill-code" href="https://github.com/lijian17372226953-maker/OMC-STFT" target="_blank" rel="noopener">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg>
+                  Code
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="carousel-bar">
+            <div class="carousel-arrows">
+              <button class="round-btn" id="workPrev" aria-label="上一个成果">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button class="round-btn" id="workNext" aria-label="下一个成果">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+            <span class="carousel-rate" aria-hidden="true">AUTO · 2S</span>
+            <div class="carousel-dots" id="workDots" role="tablist" aria-label="成果选择"><button type="button" class="on" role="tab" aria-label="OMC-STFT" aria-selected="true" data-i="0"></button><button type="button" class="" role="tab" aria-label="MEFMA" aria-selected="false" data-i="1"></button><button type="button" class="" role="tab" aria-label="QEC-CVIF" aria-selected="false" data-i="2"></button><button type="button" class="" role="tab" aria-label="Residue-Aware Fusion" aria-selected="false" data-i="3"></button><button type="button" class="" role="tab" aria-label="Region Growing" aria-selected="false" data-i="4"></button></div>
+            <button class="play-btn" id="workPlay" aria-label="暂停自动轮播">
+              <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+              <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>
+              <span id="workPlayLabel">暂停轮播</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="more-head reveal">
+          <h3>更多工作</h3>
+          <span>同质像元 · 参数反演</span>
+        </div>
+        <div class="more-grid" id="moreGrid"><a class="more-card" href="https://doi.org/10.1080/2150704X.2026.2616616" target="_blank" rel="noopener"><div class="more-figure"><img src="assets/figures/homog-ci-flow.jpg" alt="迭代置信区间同质像元选取流程" loading="lazy" /></div><div class="more-meta"><span>Remote Sensing Letters · 2026</span></div><h4>迭代置信区间检验的同质像元优化选取</h4><p>让置信区间随分析窗口内的地物差异自适应收缩，替代固定阈值。</p><span class="more-link">DOI<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a><a class="more-card" href="https://doi.org/10.16251/j.cnki.1009-2307.2025.11.13" target="_blank" rel="noopener"><div class="more-figure"><img src="assets/figures/sparrow-model.jpg" alt="开采沉陷三维形变盆地图" loading="lazy" /></div><div class="more-meta"><span>测绘科学 · 2025</span></div><h4>改进麻雀算法的地下开采参数反演</h4><p>海星优化与混沌扰动改进 SSA，以概率积分法连接地表形变与采空区参数。</p><span class="more-link">DOI<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a></div>
+      </div>
+    </section>
+
+    <!-- ================= Lab ================= -->
+    <section class="section" id="lab">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <span class="sec-no">04</span>
+          <div class="sec-title">
+            <p class="sec-kicker">PHASE LAB / 实验台</p>
+            <h2>把噪声与条纹放在一起看</h2>
+          </div>
+          <p class="sec-note">拖动参数，观察相位条纹与误差的变化。</p>
+        </header>
+
+        <div class="lab-grid reveal">
+          <div class="lab-controls">
+            <p class="lab-intro">
+              演示基于 OMC-STFT 公开源码实现（<a href="https://github.com/lijian17372226953-maker/OMC-STFT" target="_blank" rel="noopener">GitHub</a>）。调整参数即可在浏览器中实时重算。
+            </p>
+
+            <label class="range-row">
+              <span class="range-name">条纹密度</span>
+              <output id="ampOut">12</output>
+              <input type="range" id="labAmp" min="4" max="24" step="1" value="12" />
+            </label>
+            <label class="range-row">
+              <span class="range-name">相干性 γ</span>
+              <output id="cohOut">0.55</output>
+              <input type="range" id="labCoh" min="0.10" max="0.98" step="0.01" value="0.55" />
+            </label>
+            <label class="range-row">
+              <span class="range-name">STFT 窗宽</span>
+              <output id="winOut">64 px</output>
+              <input type="range" id="labWin" min="32" max="64" step="32" value="64" />
+            </label>
+
+            <div class="lab-metrics">
+              <div><span>含噪相位 RMSE</span><b id="rmseNoisy">–</b></div>
+              <div><span>OMC 滤波 RMSE</span><b id="rmseFilt">–</b></div>
+              <div><span>残差点（含噪 / 滤波）</span><b id="residues">–</b></div>
+              <div><span>浏览器端耗时</span><b id="labTime">–</b></div>
+            </div>
+
+            <button class="btn btn-line btn-sm" id="labReset">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
+              恢复默认参数
+            </button>
+            <p class="lab-note">RMSE 相对②理想缠绕相位计算；耗时为当前浏览器实测。</p>
+          </div>
+
+          <div class="lab-stage">
+            <figure><canvas id="cvTruth" width="160" height="160"></canvas><figcaption>① 真实相位（解缠）</figcaption></figure>
+            <figure><canvas id="cvClean" width="160" height="160"></canvas><figcaption>② 理想缠绕相位</figcaption></figure>
+            <figure><canvas id="cvNoisy" width="160" height="160"></canvas><figcaption>③ 含噪干涉相位</figcaption></figure>
+            <figure><canvas id="cvFilt" width="160" height="160"></canvas><figcaption>④ OMC-STFT 滤波结果</figcaption></figure>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= Publications ================= -->
+    <section class="section section-tint" id="publications">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <span class="sec-no">05</span>
+          <div class="sec-title">
+            <p class="sec-kicker">PUBLICATIONS / 论文</p>
+            <h2>论文索引</h2>
+          </div>
+          <p class="sec-note" data-stat="pubNote">16 篇论文 · 8 篇第一作者 · 1 篇通讯作者</p>
+        </header>
+
+        <div class="pub-filter reveal" id="pubFilter" role="group" aria-label="论文筛选"><button class="on" data-f="all">全部 <span>16</span></button><button data-f="first">第一作者 <span>8</span></button><button data-f="co">合作 / 通讯 <span>8</span></button><button data-f="zh">中文期刊 <span>6</span></button><button data-f="code">附代码 <span>3</span></button></div>
+
+        <ol class="pub-list" id="pubList"><li class="pub-item" data-role="first" data-lang="zh" data-code="0"><div class="pub-year">2025</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span></div><p class="pub-authors"><b>李坚</b>, 范洪冬, 黄海, 等.</p><h3 class="pub-title">反演地下开采区特征参数的改进麻雀算法研究</h3><div class="pub-venue"><em>测绘科学</em><span class="pub-detail">2025, 50(11): 112–123</span></div><div class="pub-metrics"><span class="metric cas">中文核心 / CSCD</span><span class="metric if">复合 IF 2.145</span><span class="metric src">2025</span></div><div class="pub-links"><a href="https://doi.org/10.16251/j.cnki.1009-2307.2025.11.13" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="first" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span></div><p class="pub-authors"><b>Li J.</b>, Zhang X., Fan H., Liu Z., Yuan Y.</p><h3 class="pub-title">An optimization method for homogeneous pixels based on iterative confidence interval testing</h3><div class="pub-venue"><em>Remote Sensing Letters</em><span class="pub-detail">2026, 17(2): 225–237</span></div><div class="pub-metrics"><span class="metric cas">中科院 4区</span><span class="metric if">IF 1.5</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1080/2150704X.2026.2616616" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="first" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span></div><p class="pub-authors"><b>Li J.</b>, Fan H., Teng Y., Huang H.</p><h3 class="pub-title">Robust Fringe Pattern Recovery in InSAR via Residue-Aware Multiscale Soft Fusion</h3><div class="pub-venue"><em>IEEE Geoscience and Remote Sensing Letters</em><span class="pub-detail">2026, 23: 3502005</span></div><div class="pub-metrics"><span class="metric cas">中科院 3区</span><span class="metric if">IF 4.8</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1109/LGRS.2026.3695889" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="first" data-lang="en" data-code="1"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span><span class="badge code">CODE</span></div><p class="pub-authors"><b>Li J.</b>, Fan H., Tian Z., Du S., Huang H.</p><h3 class="pub-title">OMC-STFT: An Adaptive Phase Filtering Method for InSAR Based on Optimal Magnitude Combination</h3><div class="pub-venue"><em>IEEE Transactions on Geoscience and Remote Sensing</em><span class="pub-detail">2026, 64: 5210616</span></div><div class="pub-metrics"><span class="metric cas">中科院 1区 Top</span><span class="metric if">IF 9.4</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1109/TGRS.2026.3706355" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a href="https://github.com/lijian17372226953-maker/OMC-STFT" target="_blank" rel="noopener">CODE <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg></a></div></div></li><li class="pub-item" data-role="first" data-lang="en" data-code="1"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span><span class="badge code">CODE</span></div><p class="pub-authors"><b>Li J.</b>, Fan H., Zhuang H., Yeerdingdala Y., Du S.</p><h3 class="pub-title">MEFMA: A Multiscale Empirical Fringe-Manifold Adaptive Filtering Framework for Robust InSAR Phase Restoration</h3><div class="pub-venue"><em>IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing</em><span class="pub-detail">2026, 19: 24910</span></div><div class="pub-metrics"><span class="metric cas">中科院 2区</span><span class="metric if">IF 5.3</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1109/JSTARS.2026.3715361" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a href="https://github.com/lijian17372226953-maker/MEFMA" target="_blank" rel="noopener">CODE <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg></a></div></div></li><li class="pub-item" data-role="first" data-lang="zh" data-code="1"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span><span class="badge code">CODE</span></div><p class="pub-authors"><b>李坚</b>, 范洪冬, 高晓雄, 等.</p><h3 class="pub-title">顾及频域量化误差补偿的圆方差迭代干涉相位滤波算法</h3><div class="pub-venue"><em>测绘学报</em><span class="pub-detail">2026, 55(10)</span></div><div class="pub-metrics"><span class="metric cas">中文核心 / CSCD / EI</span><span class="metric if">核心 IF 2.953</span><span class="metric src">CJCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.11947/j.AGCS.2026.20260108" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a><a href="https://github.com/lijian17372226953-maker/QEC-CVIF-" target="_blank" rel="noopener">CODE <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg></a></div></div></li><li class="pub-item" data-role="first" data-lang="zh" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span></div><p class="pub-authors"><b>李坚</b>, 范洪冬, 高晓雄, 滕仰俊.</p><h3 class="pub-title">一种多尺度最优窗选择与多锥窗融合的改进 Goldstein 干涉相位滤波方法</h3><div class="pub-venue"><em>武汉大学学报（信息科学版）</em><span class="pub-detail">2026, 网络首发</span></div><div class="pub-metrics"><span class="metric cas">中文核心 / CSCD / EI</span><span class="metric if">中信所 IF 3.262</span><span class="metric src">CJCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.13203/j.whugis20260013" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="first" data-lang="zh" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge first">第一作者</span></div><p class="pub-authors"><b>李坚</b>, 范洪冬, 田泽明, 王俊.</p><h3 class="pub-title">融合区域生长的动态同质像元选取算法</h3><div class="pub-venue"><em>遥感学报</em><span class="pub-detail">2026, 30(4): 880–893</span></div><div class="pub-metrics"><span class="metric cas">中文核心 / CSCD / EI</span></div></div></li><li class="pub-item" data-role="co" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge">合作作者</span></div><p class="pub-authors">Tian Z., Fan H., <b>Li J.</b></p><h3 class="pub-title">Quantile-based homogeneity selection and similarity-weighted robust coherence matrix for distributed scatterer interferometry in mining deformation monitoring</h3><div class="pub-venue"><em>International Journal of Applied Earth Observation and Geoinformation</em><span class="pub-detail">2026: 105638</span></div><div class="pub-metrics"><span class="metric cas">中科院 1区 Top</span><span class="metric if">IF 8.6</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1016/j.jag.2026.105638" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="co" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge">合作作者</span></div><p class="pub-authors">Tian Z., Fan H., <b>Li J.</b>, Tan Z.</p><h3 class="pub-title">Homogeneity-Linking-Based Polarimetric Coherence Matrix Formation and Regularization Strategy for Distributed Scatterer Interferometry</h3><div class="pub-venue"><em>IEEE Transactions on Geoscience and Remote Sensing</em><span class="pub-detail">2026, 64: 5100715</span></div><div class="pub-metrics"><span class="metric cas">中科院 1区 Top</span><span class="metric if">IF 9.4</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1109/TGRS.2026.3656504" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="co" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge">合作作者</span></div><p class="pub-authors">Yuan Y., Zhang H., <b>Li J.</b>, Feng J.</p><h3 class="pub-title">An enhanced phase linking method for DS-InSAR land subsidence monitoring</h3><div class="pub-venue"><em>Geocarto International</em><span class="pub-detail">2026, 41(1): 2622174</span></div><div class="pub-metrics"><span class="metric cas">中科院 4区</span><span class="metric if">IF 3.9</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1080/10106049.2026.2622174" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="co" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge">合作作者</span></div><p class="pub-authors">Liu Z., Zhang X., Fan H., <b>Li J.</b></p><h3 class="pub-title">Improved InSAR-BM3D Filtering Algorithm Based on Noise Variance Estimation</h3><div class="pub-venue"><em>IEEE Geoscience and Remote Sensing Letters</em><span class="pub-detail">2026, 23: 4003305</span></div><div class="pub-metrics"><span class="metric cas">中科院 3区</span><span class="metric if">IF 4.8</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1109/LGRS.2025.3646071" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="co" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge">合作作者</span></div><p class="pub-authors">Zhang X., Fan H., Huang H., <b>Li J.</b>, Xie G.</p><h3 class="pub-title">Integrating SBAS and a Farneback Iterative Optical Flow Model for Large-Gradient Deformation Estimation in Mining Areas</h3><div class="pub-venue"><em>IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing</em><span class="pub-detail">2026, 19: 23089–23099</span></div><div class="pub-metrics"><span class="metric cas">中科院 2区</span><span class="metric if">IF 5.3</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1109/JSTARS.2026.3708976" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="co" data-lang="en" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge">合作作者</span></div><p class="pub-authors">Huang H., Zhang X., Fan H., Li T., <b>Li J.</b>, Zhang Q.</p><h3 class="pub-title">Derivation of 3-D Surface Displacements in Mining Areas Using Farneback Optical Flow Method With LuTan-1 Ascending and Descending SAR Imagery</h3><div class="pub-venue"><em>IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing</em><span class="pub-detail">2026, 19: 16168</span></div><div class="pub-metrics"><span class="metric cas">中科院 2区</span><span class="metric if">IF 5.3</span><span class="metric src">JCR 2025</span></div><div class="pub-links"><a href="https://doi.org/10.1109/JSTARS.2026.3686757" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li><li class="pub-item" data-role="corr" data-lang="zh" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge corr">通讯作者</span></div><p class="pub-authors">田力, 邢雨宸, 张树森, <b>李坚*</b>.</p><h3 class="pub-title">基于 Prewitt 算子改进 DS-InSAR 的地表形变监测方法</h3><div class="pub-venue"><em>地理空间信息</em><span class="pub-detail">2026(11): 45–50</span></div><div class="pub-metrics"><span class="metric cas">中国科技核心</span><span class="metric if">复合 IF 1.233</span><span class="metric src">2025</span></div></div></li><li class="pub-item" data-role="co" data-lang="zh" data-code="0"><div class="pub-year">2026</div><div class="pub-body"><div class="pub-topline"><span class="badge">合作作者</span></div><p class="pub-authors">滕仰俊, 范洪冬, <b>李坚</b>, 田泽明, 曹飞.</p><h3 class="pub-title">基于稠密光流的多时相热红外卫星遥感煤田火区动态监测与时空演化分析</h3><div class="pub-venue"><em>煤炭学报</em><span class="pub-detail">2026, 网络首发</span></div><div class="pub-metrics"><span class="metric cas">中文核心 / CSCD / EI</span></div><div class="pub-links"><a href="https://doi.org/10.13225/j.cnki.jccs.2025.1599" target="_blank" rel="noopener">DOI <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></div></div></li></ol>
+        <p class="pub-note">
+          * 通讯作者。网络首发：已在线发表，卷期待定。分区：中科院 2025 升级版；IF：JCR 2025。中文期刊标注核心收录。
+        </p>
+      </div>
+    </section>
+
+    <!-- ================= Code ================= -->
+    <section class="section section-dark code-sec" id="code">
+      <div class="wrap">
+        <header class="sec-head sec-head-invert reveal">
+          <span class="sec-no">06</span>
+          <div class="sec-title">
+            <p class="sec-kicker">OPEN SOURCE / 代码</p>
+            <h2>可复现的相位工具</h2>
+          </div>
+          <p class="sec-note">论文配套代码与实验数据在 GitHub 开源，便于复现与比较。</p>
+        </header>
+
+        <div class="repos" id="repoGrid"><a class="repo-card" href="https://github.com/lijian17372226953-maker/OMC-STFT" target="_blank" rel="noopener"><div class="repo-top"><span class="repo-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.49-.28-5.1-1.24-5.1-5.53 0-1.22.43-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.12 5.52.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8z"/></svg></span><span class="repo-paper">IEEE TGRS · 2026</span></div><h3>OMC-STFT</h3><span class="repo-sub">REPOSITORY / 论文配套代码</span><p>复域自适应 STFT 相位滤波。多带宽候选池、带宽相关重叠相加重构，以及逐像素相干能量择优。</p><span class="repo-link">github.com/lijian17372226953-maker/OMC-STFT<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a><a class="repo-card" href="https://github.com/lijian17372226953-maker/MEFMA" target="_blank" rel="noopener"><div class="repo-top"><span class="repo-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.49-.28-5.1-1.24-5.1-5.53 0-1.22.43-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.12 5.52.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8z"/></svg></span><span class="repo-paper">IEEE JSTARS · 2026</span></div><h3>MEFMA</h3><span class="repo-sub">REPOSITORY / 论文配套代码</span><p>多尺度经验条纹流形自适应滤波框架。V 循环分解重构、空频自适应算子与复梯度常相位平滑。</p><span class="repo-link">github.com/lijian17372226953-maker/MEFMA<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a><a class="repo-card" href="https://github.com/lijian17372226953-maker/QEC-CVIF-" target="_blank" rel="noopener"><div class="repo-top"><span class="repo-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.49-.28-5.1-1.24-5.1-5.53 0-1.22.43-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.61 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.62 5.25-5.12 5.52.4.35.76 1.03.76 2.08v3.08c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8z"/></svg></span><span class="repo-paper">测绘学报 · 2026</span></div><h3>QEC-CVIF</h3><span class="repo-sub">REPOSITORY / 论文配套代码</span><p>圆方差迭代干涉相位滤波。方向统计权重驱动非线性演化，并以瞬时频率补偿修复相位阶跃。</p><span class="repo-link">github.com/lijian17372226953-maker/QEC-CVIF-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></span></a></div>
+
+        <div class="code-foot reveal">
+          <div>
+            <p class="code-foot-label">MORE ON GITHUB</p>
+            <p class="code-foot-text">数据集、脚本与后续更新集中维护在个人主页。</p>
+          </div>
+          <a class="btn btn-line btn-light" href="https://github.com/lijian17372226953-maker" target="_blank" rel="noopener">
+            访问 GitHub 主页
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Contact ================= -->
+    <section class="section contact" id="contact">
+      <div class="wrap contact-grid">
+        <div class="contact-main reveal">
+          <p class="sec-kicker">CONTACT / 联系</p>
+          <h2>讨论相位，<br />或者别的。</h2>
+          <p class="contact-note">欢迎就 InSAR 相位滤波、DS-InSAR 与矿区形变监测交流合作。</p>
+          <a class="mail-link" href="mailto:ts24160020a31ld@cumt.edu.cn">
+            ts24160020a31ld@cumt.edu.cn
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </a>
+          <button class="copy-btn" id="copyMail">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="1"/><path d="M5 15V4h11"/></svg>
+            复制邮箱
+          </button>
+        </div>
+
+        <div class="contact-side reveal">
+          <dl class="facts facts-dark">
+            <div><dt>单位</dt><dd>中国矿业大学<br />环境与测绘学院</dd></div>
+            <div><dt>地址</dt><dd>江苏省徐州市 · 221116</dd></div>
+            <div><dt>导师</dt><dd><a href="https://cesi.cumt.edu.cn/info/1114/8968.htm" target="_blank" rel="noopener">范洪冬 教授<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></dd></div>
+            <div><dt>GitHub</dt><dd><a href="https://github.com/lijian17372226953-maker" target="_blank" rel="noopener">lijian17372226953-maker<svg class="ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a></dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>© <span id="year">2026</span> 李坚 · 中国矿业大学</span>
+      <span class="footer-mute">以干涉条纹为视觉线索 · 纯静态站点，可离线浏览</span>
+    </div>
+  </footer>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="图片查看">
+    <button class="lb-close" id="lbClose" aria-label="关闭">×</button>
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="上一张">‹</button>
+    <figure>
+      <img id="lbImg" alt="" />
+      <figcaption id="lbCap"></figcaption>
+    </figure>
+    <button class="lb-nav lb-next" id="lbNext" aria-label="下一张">›</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <button class="back-top" id="backTop" aria-label="返回顶部" title="返回顶部">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+
+  <script src="js/data.js"></script>
+  <script src="js/omc.js"></script>
+  <script src="js/visuals.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/phase-bg.js"></script>
+</body>
+</html>
